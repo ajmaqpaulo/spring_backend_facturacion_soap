@@ -1,0 +1,53 @@
+server:
+  port: 8088
+  shutdown: graceful
+
+spring:
+  application:
+    name: facturacion-soap
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: jdbc:postgresql://localhost:5437/facturacion
+    username: facturacion
+    password: facturacion
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        generate_statistics: true
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+
+logging:
+  pattern:
+    console: ""   # logback-spring.xml owns the format
+
+# WS-Security UsernameToken users (demo only).
+# Production: switch to PasswordDigest + TLS + a credentials store.
+ws:
+  security:
+    users:
+      ajmaq: changeme
+      auditor: changemeAuditor

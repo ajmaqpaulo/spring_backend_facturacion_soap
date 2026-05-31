@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="http://ajmaqpaulo.com/facturacion/schema"
+            targetNamespace="http://ajmaqpaulo.com/facturacion/schema"
+            elementFormDefault="qualified">
+
+    <!-- ============================================================
+         Common types
+         ============================================================ -->
+    <xsd:simpleType name="NitType">
+        <xsd:annotation><xsd:documentation>
+            Latin-American tax id: 6..15 digits.
+        </xsd:documentation></xsd:annotation>
+        <xsd:restriction base="xsd:string">
+            <xsd:pattern value="[0-9]{6,15}"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="MoneyAmount">
+        <xsd:annotation><xsd:documentation>
+            Non-negative monetary amount, 18 total digits, 2 fractional.
+        </xsd:documentation></xsd:annotation>
+        <xsd:restriction base="xsd:decimal">
+            <xsd:totalDigits value="18"/>
+            <xsd:fractionDigits value="2"/>
+            <xsd:minInclusive value="0"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="InvoiceStatus">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="BORRADOR"/>
+            <xsd:enumeration value="EMITIDA"/>
+            <xsd:enumeration value="ANULADA"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:complexType name="InvoiceLine">
+        <xsd:sequence>
+            <xsd:element name="LineNumber"   type="xsd:int"/>
+            <xsd:element name="Description"  type="xsd:string"/>
+            <xsd:element name="Quantity"     type="xsd:positiveInteger"/>
+            <xsd:element name="UnitPrice"    type="tns:MoneyAmount"/>
+            <xsd:element name="LineTotal"    type="tns:MoneyAmount" minOccurs="0"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="Invoice">
+        <xsd:sequence>
+            <xsd:element name="Id"           type="xsd:string"/>
+            <xsd:element name="Nit"          type="tns:NitType"/>
+            <xsd:element name="Correlative"  type="xsd:long"/>
+            <xsd:element name="CustomerName" type="xsd:string"/>
+            <xsd:element name="Status"       type="tns:InvoiceStatus"/>
+            <xsd:element name="IssuedAt"     type="xsd:dateTime"/>
+            <xsd:element name="VoidedAt"     type="xsd:dateTime" minOccurs="0"/>
+            <xsd:element name="TotalAmount"  type="tns:MoneyAmount"/>
+            <xsd:element name="Lines">
+                <xsd:complexType>
+                    <xsd:sequence>
+                        <xsd:element name="Line" type="tns:InvoiceLine" maxOccurs="unbounded"/>
+                    </xsd:sequence>
+                </xsd:complexType>
+            </xsd:element>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <!-- ============================================================
+         CrearFactura
+         ============================================================ -->
+    <xsd:element name="CrearFacturaRequest">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Nit"          type="tns:NitType"/>
+                <xsd:element name="CustomerName" type="xsd:string"/>
+                <xsd:element name="Lines">
+                    <xsd:complexType>
+                        <xsd:sequence>
+                            <xsd:element name="Line" maxOccurs="unbounded">
+                                <xsd:complexType>
+                                    <xsd:sequence>
+                                        <xsd:element name="Description" type="xsd:string"/>
+                                        <xsd:element name="Quantity"    type="xsd:positiveInteger"/>
+                                        <xsd:element name="UnitPrice"   type="tns:MoneyAmount"/>
+                                    </xsd:sequence>
+                                </xsd:complexType>
+                            </xsd:element>
+                        </xsd:sequence>
+                    </xsd:complexType>
+                </xsd:element>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+    <xsd:element name="CrearFacturaResponse">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Invoice" type="tns:Invoice"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+
+    <!-- ============================================================
+         ConsultarFactura
+         ============================================================ -->
+    <xsd:element name="ConsultarFacturaRequest">
+        <xsd:complexType>
+            <xsd:choice>
+                <xsd:element name="Id" type="xsd:string"/>
+                <xsd:sequence>
+                    <xsd:element name="Nit"         type="tns:NitType"/>
+                    <xsd:element name="Correlative" type="xsd:long"/>
+                </xsd:sequence>
+            </xsd:choice>
+        </xsd:complexType>
+    </xsd:element>
+    <xsd:element name="ConsultarFacturaResponse">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Invoice" type="tns:Invoice"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+
+    <!-- ============================================================
+         AnularFactura
+         ============================================================ -->
+    <xsd:element name="AnularFacturaRequest">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Id"     type="xsd:string"/>
+                <xsd:element name="Reason" type="xsd:string"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+    <xsd:element name="AnularFacturaResponse">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Invoice" type="tns:Invoice"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+
+    <!-- ============================================================
+         ListarFacturas (paginated)
+         ============================================================ -->
+    <xsd:element name="ListarFacturasRequest">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="PageNumber" type="xsd:positiveInteger"/>
+                <xsd:element name="PageSize">
+                    <xsd:simpleType>
+                        <xsd:restriction base="xsd:int">
+                            <xsd:minInclusive value="1"/>
+                            <xsd:maxInclusive value="100"/>
+                        </xsd:restriction>
+                    </xsd:simpleType>
+                </xsd:element>
+                <xsd:element name="Status" type="tns:InvoiceStatus" minOccurs="0"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+    <xsd:element name="ListarFacturasResponse">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="TotalCount" type="xsd:long"/>
+                <xsd:element name="PageNumber" type="xsd:long"/>
+                <xsd:element name="PageSize"   type="xsd:int"/>
+                <xsd:element name="Invoices">
+                    <xsd:complexType>
+                        <xsd:sequence>
+                            <xsd:element name="Invoice" type="tns:Invoice"
+                                         minOccurs="0" maxOccurs="unbounded"/>
+                        </xsd:sequence>
+                    </xsd:complexType>
+                </xsd:element>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+</xsd:schema>
